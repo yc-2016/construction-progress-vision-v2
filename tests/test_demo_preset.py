@@ -57,6 +57,23 @@ class DemoPresetTest(unittest.TestCase):
                           and i["after_date"] == "2020-08-14")
         self.assertIn("单期-2020-08-14", unquote(photo_0814["images"]["after"]))
 
+    def test_face_images_only_in_face_tab_and_evidence(self):
+        # 旧版放法：04/05 作业面放大只在 images.face_before/face_after 与
+        # crops 证据区，绝不能当前后影像或时间轴缩略图
+        face = {"04-作业面放大-前期.jpg", "05-作业面放大-后期.jpg"}
+        for item in demo_items():
+            for slot in ("before", "after"):
+                url = item["images"].get(slot)
+                if url:
+                    self.assertNotIn(unquote(url.removeprefix("/demo-images/")), face,
+                                     f"{item['key']} {slot}")
+            if not item.get("capture_only"):
+                self.assertIn("04-作业面放大", unquote(item["images"]["face_before"]))
+                self.assertIn("05-作业面放大", unquote(item["images"]["face_after"]))
+                self.assertIn("04-作业面放大", unquote(item["crops"][0]["before"]))
+                self.assertIn("05-作业面放大", unquote(item["crops"][0]["after"]))
+                self.assertIn("02-变化区域网格", unquote(item["images"]["grid"]))
+
     def test_demo_image_files_exist(self):
         for item in demo_items():
             for url in item["images"].values():

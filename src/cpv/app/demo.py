@@ -34,8 +34,9 @@ _FILES = {
     "single_1001": "demo/单期-2020-10-01.jpg",
 }
 
-# 只能出现在图集里的拼图键；前期/后期/时间轴缩略图禁用
+# 拼图键与作业面键都不得出现在前期/后期/时间轴缩略图
 _COLLAGE_KEYS = {"panorama", "four_periods"}
+_FACE_KEYS = {"face_before", "face_after"}
 
 PROJECT = "TNB"
 CAMERA = "历史档案机位"
@@ -94,9 +95,9 @@ _SUMMARY = ("本期仍处于主体结构施工阶段，四栋塔楼各向上增�
 
 def _period_item(index: int, images: dict) -> dict:
     before_date, after_date, days, floors, inc, struct_pct, progress, towers = _PERIODS[index]
-    # 前后影像必须都是完整单图（滑块对齐才不拼贴）：全景左右半、作业面
-    # 前后、四期面板裁切单期图，尽量同机位同构图配对
-    pairs = [("pano_before", "pano_after"), ("face_before", "face_after"),
+    # 旧版放法：前后影像只用施工现场全景单图（01_before/02_after_aligned）；
+    # 04/05 作业面放大是 face_before/face_after，只进作业面页签与证据区
+    pairs = [("pano_before", "pano_after"), ("pano_before", "single_0827"),
              ("single_0814", "single_0907"), ("single_0907", "single_1001"),
              ("single_1001", "pano_after")]
     before_key, after_key = pairs[index]
@@ -178,9 +179,9 @@ def _photo_item(index: int, images: dict) -> dict:
     # 时间轴缩略图/单图查看也只能用单图；有对应日期面板的用该期裁切图
     by_date = {"2020-08-14": "single_0814", "2020-08-27": "single_0827",
                "2020-09-07": "single_0907", "2020-10-01": "single_1001"}
-    rotation = ["pano_before", "face_before", "single_0814", "face_after",
-                "single_0827", "pano_after", "single_0907", "face_after",
-                "single_1001", "pano_after", "face_before", "face_after"]
+    rotation = ["pano_before", "pano_before", "single_0814", "pano_after",
+                "single_0827", "pano_after", "single_0907", "pano_after",
+                "single_1001", "pano_after", "pano_before", "pano_after"]
     thumb_key = by_date.get(date, rotation[index % len(rotation)])
     return {
         "key": f"demo-tnb-photo-{date}",
