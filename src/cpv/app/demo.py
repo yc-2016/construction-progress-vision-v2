@@ -15,6 +15,9 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[3]
 DEMO_IMAGES_DIR = ROOT / "docs" / "images"
 
+# 拼图类（01 前后对照、06 四期对照）只作图集展示，绝不能当前期/后期单图，
+# 否则滑块两边会出现拼贴错乱。单期图在 docs/images/demo/：由拼图裁切左右
+# 半/四联面板生成（去掉日期标签条），04/05 作业面本身是单图。
 _FILES = {
     "panorama": "01-前后对照全景.jpg",
     "grid": "02-变化区域网格.jpg",
@@ -23,7 +26,16 @@ _FILES = {
     "face_before": "04-作业面放大-前期.jpg",
     "face_after": "05-作业面放大-后期.jpg",
     "four_periods": "06-四期封顶进度对照.jpg",
+    "pano_before": "demo/全景-前期.jpg",
+    "pano_after": "demo/全景-后期.jpg",
+    "single_0814": "demo/单期-2020-08-14.jpg",
+    "single_0827": "demo/单期-2020-08-27.jpg",
+    "single_0907": "demo/单期-2020-09-07.jpg",
+    "single_1001": "demo/单期-2020-10-01.jpg",
 }
+
+# 只能出现在图集里的拼图键；前期/后期/时间轴缩略图禁用
+_COLLAGE_KEYS = {"panorama", "four_periods"}
 
 PROJECT = "TNB"
 CAMERA = "历史档案机位"
@@ -82,10 +94,11 @@ _SUMMARY = ("本期仍处于主体结构施工阶段，四栋塔楼各向上增�
 
 def _period_item(index: int, images: dict) -> dict:
     before_date, after_date, days, floors, inc, struct_pct, progress, towers = _PERIODS[index]
-    # 前后影像轮换复用仓库图；首期用作业面前后图（与旧版截图一致）
-    pairs = [("face_before", "face_after"), ("panorama", "face_after"),
-             ("face_before", "four_periods"), ("panorama", "four_periods"),
-             ("face_before", "panorama")]
+    # 前后影像必须都是完整单图（滑块对齐才不拼贴）：全景左右半、作业面
+    # 前后、四期面板裁切单期图，尽量同机位同构图配对
+    pairs = [("pano_before", "pano_after"), ("face_before", "face_after"),
+             ("single_0814", "single_0907"), ("single_0907", "single_1001"),
+             ("single_1001", "pano_after")]
     before_key, after_key = pairs[index]
     return {
         "key": f"demo-tnb-{after_date}",
@@ -162,7 +175,13 @@ _PHOTOS = [
 
 def _photo_item(index: int, images: dict) -> dict:
     date, snapshot, analyzed = _PHOTOS[index]
-    rotation = ["face_before", "face_after", "panorama", "four_periods"]
+    # 时间轴缩略图/单图查看也只能用单图；有对应日期面板的用该期裁切图
+    by_date = {"2020-08-14": "single_0814", "2020-08-27": "single_0827",
+               "2020-09-07": "single_0907", "2020-10-01": "single_1001"}
+    rotation = ["pano_before", "face_before", "single_0814", "face_after",
+                "single_0827", "pano_after", "single_0907", "face_after",
+                "single_1001", "pano_after", "face_before", "face_after"]
+    thumb_key = by_date.get(date, rotation[index % len(rotation)])
     return {
         "key": f"demo-tnb-photo-{date}",
         "demo": True,
@@ -189,7 +208,7 @@ def _photo_item(index: int, images: dict) -> dict:
         "changes": [],
         "risks": [],
         "summary": "",
-        "images": {"after": images[rotation[index % len(rotation)]]},
+        "images": {"after": images[thumb_key]},
     }
 
 

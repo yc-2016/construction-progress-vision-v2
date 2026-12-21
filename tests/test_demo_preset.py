@@ -44,6 +44,19 @@ class DemoPresetTest(unittest.TestCase):
         self.assertEqual(len(photos), 12)
         self.assertTrue(all(item["images"]["after"].startswith("/demo-images/") for item in photos))
 
+    def test_before_after_and_thumbs_are_single_images_not_collages(self):
+        collages = {"01-前后对照全景.jpg", "06-四期封顶进度对照.jpg"}
+        for item in demo_items():
+            for slot in ("before", "after"):
+                url = item["images"].get(slot)
+                if url:
+                    name = unquote(url.removeprefix("/demo-images/"))
+                    self.assertNotIn(name, collages, f"{item['key']} {slot}")
+        # 8.14 单图必须是裁切的单期图，不是两期拼图
+        photo_0814 = next(i for i in demo_items() if i.get("capture_only")
+                          and i["after_date"] == "2020-08-14")
+        self.assertIn("单期-2020-08-14", unquote(photo_0814["images"]["after"]))
+
     def test_demo_image_files_exist(self):
         for item in demo_items():
             for url in item["images"].values():
