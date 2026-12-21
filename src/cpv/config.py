@@ -37,7 +37,7 @@ _DEFAULTS: dict[str, Any] = {
     "CPV_OUTPUT_DIR": str(ROOT / "output"), "CPV_JOBS_DIR": str(ROOT / "output" / "_jobs"),
     "CPV_ARCHIVE_DIR": str(ROOT / "output" / "_archive"), "CPV_WORKBENCH_DIR": str(ROOT / "workbench"),
     "CPV_JOB_CONCURRENCY": 2, "CPV_CV_TIMEOUT": 180.0, "CPV_VLM_TIMEOUT": 180.0,
-    "CPV_SINGLE_TIMEOUT": 180.0, "CPV_LOG_LEVEL": "INFO", "CPV_LOG_FORMAT": "json", "CPV_CONFIG_FILE": "",
+    "CPV_SINGLE_TIMEOUT": 180.0, "CPV_LOG_LEVEL": "INFO", "CPV_LOG_FORMAT": "json", "CPV_CONFIG_FILE": "", "CPV_ENV_FILE": "",
 }
 _FIELDS = {
     "VLM_PROVIDER": str, "VLM_API_KEY": str, "VLM_BASE_URL": str, "VLM_MODEL": str,
@@ -48,7 +48,7 @@ _FIELDS = {
     "DEEPSEEK_API_KEY": str, "DEEPSEEK_BASE_URL": str, "DEEPSEEK_MODEL": str,
     "CPV_OUTPUT_DIR": str, "CPV_JOBS_DIR": str, "CPV_ARCHIVE_DIR": str, "CPV_WORKBENCH_DIR": str,
     "CPV_JOB_CONCURRENCY": int, "CPV_CV_TIMEOUT": float, "CPV_VLM_TIMEOUT": float, "CPV_SINGLE_TIMEOUT": float,
-    "CPV_LOG_LEVEL": str, "CPV_LOG_FORMAT": str, "CPV_CONFIG_FILE": str,
+    "CPV_LOG_LEVEL": str, "CPV_LOG_FORMAT": str, "CPV_CONFIG_FILE": str, "CPV_ENV_FILE": str,
 }
 
 
@@ -142,11 +142,14 @@ class Settings(BaseSettings):
     CPV_LOG_LEVEL: str = _DEFAULTS["CPV_LOG_LEVEL"]
     CPV_LOG_FORMAT: str = _DEFAULTS["CPV_LOG_FORMAT"]
     CPV_CONFIG_FILE: str = ""
+    CPV_ENV_FILE: str = ""
     _raw_values: dict[str, Any] = PrivateAttr(default_factory=dict)
     _provided_keys: set[str] = PrivateAttr(default_factory=set)
 
     def __init__(self, **overrides: Any):
-        dotenv = _dotenv(ROOT / ".env")
+        env_file_setting = os.environ.get("CPV_ENV_FILE")
+        dotenv_path = Path(env_file_setting) if env_file_setting else (ROOT / ".env" if env_file_setting is None else None)
+        dotenv = _dotenv(dotenv_path) if dotenv_path else {}
         config_name = os.environ.get("CPV_CONFIG_FILE") or dotenv.get("CPV_CONFIG_FILE") or str(ROOT / "cpv.json")
         json_values = _json(Path(config_name)) if config_name else {}
         merged = dict(_DEFAULTS)
@@ -158,6 +161,7 @@ class Settings(BaseSettings):
         merged.update({key.upper(): value for key, value in overrides.items()})
         converted = {name: _convert(name, merged.get(name, default)) for name, default in _DEFAULTS.items()}
         converted["CPV_CONFIG_FILE"] = str(config_name if (os.environ.get("CPV_CONFIG_FILE") or dotenv.get("CPV_CONFIG_FILE")) else "")
+        converted["CPV_ENV_FILE"] = str(env_file_setting or "")
         super().__init__(**converted)
         self._raw_values = merged
         self._provided_keys = set(json_values) | set(dotenv) | {key.upper() for key in env_values} | {key.upper() for key in overrides}

@@ -11,6 +11,15 @@ import numpy as np
 from cpv.vlm import client as vlm
 
 
+def setUpModule():
+    os.environ["CPV_ENV_FILE"] = ""
+    try:
+        from cpv.config import clear_settings_cache
+        clear_settings_cache()
+    except Exception:
+        pass
+
+
 class FakeAPIError(Exception):
     def __init__(self, status_code, message="api error", headers=None):
         super().__init__(message)
@@ -24,13 +33,13 @@ def response(text='{"ok": true}'):
 
 class VLMClientTests(unittest.TestCase):
     def test_config_prefers_vlm_and_falls_back_to_deepseek(self):
-        with patch.dict(os.environ, {"VLM_PROVIDER": "custom", "VLM_API_KEY": "generic",
+        with patch.dict(os.environ, {"CPV_ENV_FILE": "", "VLM_PROVIDER": "custom", "VLM_API_KEY": "generic",
                                      "VLM_BASE_URL": "https://generic", "VLM_MODEL": "vision-x",
                                      "DEEPSEEK_API_KEY": "legacy"}, clear=True):
             config = vlm.provider_config()
             self.assertEqual((config.provider, config.api_key, config.base_url, config.model),
                              ("custom", "generic", "https://generic", "vision-x"))
-        with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "legacy"}, clear=True):
+        with patch.dict(os.environ, {"CPV_ENV_FILE": "", "DEEPSEEK_API_KEY": "legacy"}, clear=True):
             config = vlm.provider_config()
             self.assertEqual((config.api_key, config.base_url, config.model),
                              ("legacy", "https://api.deepseek.com/v1", "deepseek-flash"))

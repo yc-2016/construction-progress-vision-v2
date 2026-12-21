@@ -141,6 +141,8 @@ def labeled_pairs(manifest: Path, max_width: int):
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", type=Path, help="生成已知真值扰动的基准图")
     parser.add_argument("--after", type=Path, help="可选，同场景另一期照片，用于记录真实对观测")

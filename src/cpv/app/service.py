@@ -185,11 +185,11 @@ def _run_compare(argv, timeout: float, control) -> None:
 
 
 def _run_vlm_report(argv, progress, cancel_check) -> None:
-    vlm_report.main(argv, progress_callback=progress, cancel_check=cancel_check)
+    vlm_report.main([str(arg) for arg in argv], progress_callback=progress, cancel_check=cancel_check)
 
 
 def _run_single_photo(argv, progress, cancel_check) -> None:
-    single_photo_module.main(argv, progress_callback=progress, cancel_check=cancel_check)
+    single_photo_module.main([str(arg) for arg in argv], progress_callback=progress, cancel_check=cancel_check)
 
 
 def _alignment(path: Path) -> dict | None:
@@ -369,8 +369,9 @@ def _settings(samples: int, total_floors: int, no_count: bool) -> dict[str, Any]
     return {"samples": samples, "total_floors": total_floors, "no_count": no_count}
 
 
-def _start(before: Path | None, after: Path, pair: dict[str, Any], settings: dict[str, Any], mode: str = "pair") -> str:
-    job_id = uuid.uuid4().hex
+def _start(before: Path | None, after: Path, pair: dict[str, Any], settings: dict[str, Any], mode: str = "pair",
+           job_id: str | None = None) -> str:
+    job_id = job_id or uuid.uuid4().hex
     folder = Path(JOBS_DIR) / job_id
     folder.mkdir(parents=True, exist_ok=True)
     job = {"id": job_id, "mode": mode, "state": JobState.QUEUED.value, "status": "queued", "phase": "queued",
@@ -540,7 +541,8 @@ def analyze(after: UploadFile = File(...), before: UploadFile | None = File(None
         return {"job_id": job_id, "before": previous, "photo": incoming}
     if before is None:
         raise HTTPException(422, "请上传前期照片，或选择归档机位")
-    folder = Path(JOBS_DIR) / uuid.uuid4().hex
+    job_id = uuid.uuid4().hex
+    folder = Path(JOBS_DIR) / job_id
     folder.mkdir(parents=True, exist_ok=True)
     paths: dict[str, Path] = {}
     for name, upload in (("before", before), ("after", after)):
@@ -550,7 +552,7 @@ def analyze(after: UploadFile = File(...), before: UploadFile | None = File(None
         paths[name] = path
     pair = {"before_date": before_date, "after_date": after_date,
             "images": {key: file_url(path) for key, path in paths.items()}}
-    return {"job_id": _start(paths["before"], paths["after"], pair, settings)}
+    return {"job_id": _start(paths["before"], paths["after"], pair, settings, job_id=job_id)}
 
 
 def _status_payload(job: dict[str, Any]) -> dict[str, Any]:

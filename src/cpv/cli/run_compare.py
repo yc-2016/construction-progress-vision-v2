@@ -24,6 +24,8 @@ from cpv.cv.cpm_core import compare_photos  # noqa: E402
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     ap = argparse.ArgumentParser(description="施工进度双图差分")
     ap.add_argument("--before", required=True, help="前期照片")
     ap.add_argument("--after", required=True, help="后期照片")

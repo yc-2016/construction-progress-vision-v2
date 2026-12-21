@@ -360,6 +360,8 @@ def _check_cancel(cancel_check) -> None:
 
 
 def main(argv=None, progress_callback=None, cancel_check=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     ap = argparse.ArgumentParser(description="视觉模型解读施工照片")
     ap.add_argument("--before")
     ap.add_argument("--after")

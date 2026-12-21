@@ -206,6 +206,8 @@ def group_settings(name: str, entry: dict | list, args) -> dict:
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     ap = argparse.ArgumentParser(description="批量分析照片对")
     ap.add_argument("--dir", type=Path, required=True, help="照片目录")
     ap.add_argument("--dates", type=Path, help="日期与项目配置 JSON")

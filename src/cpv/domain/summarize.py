@@ -146,6 +146,8 @@ def render(rows: list[dict]) -> str:
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     parser = argparse.ArgumentParser(description="按项目与机位汇总分析结果")
     parser.add_argument("results", type=Path, nargs="?", default=ROOT / "output")
     args = parser.parse_args(argv)

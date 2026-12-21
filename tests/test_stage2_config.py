@@ -20,6 +20,15 @@ from cpv.structured_logging import JsonFormatter, configure_logging, log_event
 from cpv.vlm.client import provider_config
 
 
+def setUpModule():
+    os.environ["CPV_ENV_FILE"] = ""
+    try:
+        from cpv.config import clear_settings_cache
+        clear_settings_cache()
+    except Exception:
+        pass
+
+
 class Stage2ConfigTests(unittest.TestCase):
     def setUp(self):
         clear_settings_cache()
@@ -53,14 +62,14 @@ class Stage2ConfigTests(unittest.TestCase):
 
     def test_provider_specific_and_legacy_deepseek_settings(self):
         with patch.dict(os.environ, {
-            "VLM_PROVIDER": "openai", "OPENAI_API_KEY": "open-key", "OPENAI_BASE_URL": "https://open.example/v1",
+            "CPV_ENV_FILE": "", "VLM_PROVIDER": "openai", "OPENAI_API_KEY": "open-key", "OPENAI_BASE_URL": "https://open.example/v1",
             "OPENAI_MODEL": "open-model",
         }, clear=True):
             settings = provider_config()
         self.assertEqual((settings.api_key, settings.base_url, settings.model), ("open-key", "https://open.example/v1", "open-model"))
 
         with patch.dict(os.environ, {
-            "VLM_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "legacy-key",
+            "CPV_ENV_FILE": "", "VLM_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "legacy-key",
             "DEEPSEEK_BASE_URL": "https://legacy.example/v1", "DEEPSEEK_MODEL": "legacy-model",
         }, clear=True):
             settings = provider_config()
@@ -75,7 +84,7 @@ class Stage2ConfigTests(unittest.TestCase):
                 Settings()
 
     def test_public_status_and_endpoint_never_include_keys(self):
-        with patch.dict(os.environ, {"VLM_PROVIDER": "openai", "OPENAI_API_KEY": "primary-secret",
+        with patch.dict(os.environ, {"CPV_ENV_FILE": "", "VLM_PROVIDER": "openai", "OPENAI_API_KEY": "primary-secret",
                                      "OPENAI_BASE_URL": "https://open.example/v1", "OPENAI_MODEL": "open-model",
                                      "VLM_FALLBACK_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "fallback-secret",
                                      "DEEPSEEK_BASE_URL": "https://legacy.example/v1", "DEEPSEEK_MODEL": "legacy-model"}, clear=True):

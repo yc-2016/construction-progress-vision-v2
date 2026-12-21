@@ -283,6 +283,8 @@ def render_workbench(items: list[dict], *, live: bool = False) -> str:
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     parser = argparse.ArgumentParser(description="打包本地静态工作台")
     parser.add_argument("--results", type=Path, default=ROOT / "output")
     parser.add_argument("--out", type=Path, default=ROOT / "workbench")

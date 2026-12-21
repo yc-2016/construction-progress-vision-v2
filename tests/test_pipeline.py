@@ -32,6 +32,15 @@ from cpv.domain.stages import compute_progress, stage_config, structure_count
 from cpv.domain.summarize import collect as collect_summary, render as render_summary
 
 
+def setUpModule():
+    os.environ["CPV_ENV_FILE"] = ""
+    try:
+        from cpv.config import clear_settings_cache
+        clear_settings_cache()
+    except Exception:
+        pass
+
+
 def returned_sample(a_before=14, a_after=16):
     return {"stages": [
         {"id": "structure", "status": "in_progress", "count_detail": [

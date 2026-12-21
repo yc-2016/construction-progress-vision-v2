@@ -271,7 +271,7 @@ class JobStore:
             new_state = JobState.CANCELLED
             updates.setdefault("error_code", "CANCELLED")
             updates.setdefault("message", "任务已取消")
-        if old_state in {JobState.FAILED, JobState.CANCELLED, JobState.DONE} and new_state != old_state:
+        if old_state is JobState.DONE and new_state != old_state:
             raise ValueError(f"终态任务不能覆盖：{old_state.value} -> {new_state.value}")
         now = _now()
         if message is not None:

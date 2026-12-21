@@ -127,6 +127,8 @@ def evaluate_paths(paths: dict[str, Path], truth: dict | None = None) -> dict:
 
 
 def main(argv=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, default=ROOT / "output", help="包含 <组名>_vlm 的目录")
     parser.add_argument("--truth", type=Path, help="逐塔真值 JSON，格式见 README")

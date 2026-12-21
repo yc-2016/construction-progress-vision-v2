@@ -51,7 +51,9 @@ class Stage4JobStateTests(unittest.TestCase):
             self.assertEqual(failed["error_code"], "UNKNOWN")
             self.assertEqual(failed["error_message"], "network")
             with self.assertRaises(ValueError):
-                store.transition(failed["id"], JobState.QUEUED)
+                store.transition(failed["id"], JobState.DONE)
+            retried = store.transition(failed["id"], JobState.QUEUED)
+            self.assertEqual(retried["state"], "queued")
             done = store.create({"id": "job-4"})
             done = store.transition(done["id"], JobState.ALIGNING)
             done = store.transition(done["id"], JobState.READING)

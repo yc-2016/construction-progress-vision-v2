@@ -202,6 +202,8 @@ def analyze(image: Path, *, photo_date: str, project: str, camera: str, out: Pat
 
 
 def main(argv=None, progress_callback=None, cancel_check=None) -> None:
+    if argv is not None:
+        argv = [str(arg) for arg in argv]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--date", required=True)
