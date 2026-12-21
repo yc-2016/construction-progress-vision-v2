@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>施工影像工作台</title>
+<style>
+__STYLE__
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span>施工影像工作台</a>
+    <div class="topbar-actions">
+      <span class="connection" id="connection"><i aria-hidden="true"></i><span id="connection-label"></span></span>
+      <button type="button" class="button archive-toggle" id="open-archive" aria-controls="archive" aria-expanded="false" hidden>机位档案</button>
+      <button type="button" class="button primary" id="open-upload"><span class="up-arrow" aria-hidden="true">↑</span> 上传两期照片</button>
+    </div>
+  </div>
+</header>
+<main class="page" id="top">
+  <div class="heading">
+    <div><h1>施工影像对比</h1><p id="period-heading" class="muted"></p></div>
+    <a id="report-link" class="button secondary" download="施工进度报告.md" hidden>下载报告 <span aria-hidden="true">↓</span></a>
+    <a id="single-photo-report" class="button secondary" download="单图楼层识别.md" hidden>单图识别报告 ↓</a>
+  </div>
+
+  <section id="model-panel" class="panel model-panel" aria-labelledby="model-title">
+    <h2 id="model-title">模型状态</h2>
+    <div id="model-status" role="status">正在读取配置…</div>
+    <button type="button" class="button quiet" id="refresh-model" hidden>刷新配置</button>
+  </section>
+
+  <section class="history panel" id="history" aria-label="历史照片期次" hidden>
+    <div class="project-select">
+      <label for="project">项目</label>
+      <select id="project"></select>
+    </div>
+    <div class="periods" id="periods" aria-label="选择对比期次"></div>
+  </section>
+
+  <section class="photo-history panel" id="photo-history" aria-labelledby="photo-history-title" hidden>
+    <div class="panel-head"><h2 id="photo-history-title">现场照片时间轴</h2><span class="muted">按日期查看单张照片</span></div>
+    <div class="photo-history-list" id="photo-history-list"></div>
+  </section>
+
+  <section class="archive panel" id="archive" aria-labelledby="archive-title" hidden>
+    <div class="panel-head">
+      <h2 id="archive-title">机位档案</h2>
+      <button type="button" class="button secondary" id="new-camera">＋ 新建机位</button>
+    </div>
+    <div class="archive-body">
+      <div class="archive-controls">
+        <label class="input-label">项目和机位 <select id="archive-camera" aria-label="选择项目和机位"></select></label>
+        <div class="archive-tools" id="archive-tools" hidden>
+          <button class="button secondary" id="edit-towers" type="button">塔楼区域</button>
+          <button class="button primary" id="archive-upload" type="button">上传新一期</button>
+        </div>
+      </div>
+      <p class="muted archive-message" id="archive-status" role="status"></p>
+      <div class="archive-timeline" id="archive-timeline" aria-label="照片时间轴" hidden></div>
+      <div id="archive-pair" hidden>
+        <div class="archive-controls pair-controls">
+          <label class="input-label">前期照片 <select id="archive-before"></select></label>
+          <label class="input-label">后期照片 <select id="archive-after"></select></label>
+          <label class="input-label" id="archive-run-field" hidden>分析记录 <select id="archive-run"></select></label>
+          <a class="button secondary" id="archive-view" href="#comparison-view" hidden>查看影像 ↓</a>
+          <button class="button secondary" id="analyze-archive" type="button">分析所选期次</button>
+        </div>
+        <details class="archive-settings" id="archive-settings" hidden>
+          <summary>分析设置</summary>
+          <div class="archive-controls">
+            <label class="input-label">图纸总层数 <input type="number" id="archive-floors" min="0" step="1" placeholder="可留空"></label>
+            <label class="input-label">采样次数 <input type="number" id="archive-samples" min="1" max="5" step="1" value="3"></label>
+            <label class="check-row"><input type="checkbox" id="archive-no-count"> 仅判读工序</label>
+          </div>
+        </details>
+      </div>
+      <details class="archive-settings" id="archive-evaluation" hidden>
+        <summary>标注与评测 <span id="evaluation-count" class="muted"></span></summary>
+        <div class="evaluation-body" id="evaluation-metrics"></div>
+        <a class="button secondary" id="export-evaluation" download>下载评测包 ↓</a>
+      </details>
+    </div>
+  </section>
+
+  <section class="task panel" id="task" aria-labelledby="task-title" hidden>
+    <div class="task-heading">
+      <div>
+        <strong id="task-title">分析进度</strong>
+        <span id="task-message" role="status" aria-live="polite"></span>
+      </div>
+      <div class="task-actions">
+        <span id="task-elapsed"></span>
+        <button type="button" class="button quiet" id="view-task" hidden>查看本次对比</button>
+        <button type="button" class="button secondary" id="cancel-task" hidden>取消任务</button>
+        <button type="button" class="button primary" id="retry-task" hidden>重试分析</button>
+        <button type="button" class="button quiet" id="dismiss-task" hidden>收起</button>
+      </div>
+    </div>
+    <p class="message-error" id="task-action-error" role="alert" hidden></p>
+    <div class="sample-progress" id="sample-progress" hidden>
+      <label for="sample-bar">模型采样</label>
+      <progress id="sample-bar" class="meter structure"></progress>
+      <span id="sample-count"></span>
+    </div>
+    <ol class="task-steps" id="task-steps"></ol>
+  </section>
+
+  <div class="workspace">
+    <section class="viewer panel" id="comparison-view" aria-label="两期照片对比">
+      <div class="panel-head viewer-head">
+        <h2>前后影像</h2>
+        <div class="view-tabs" id="view-tabs" role="group" aria-label="影像显示方式" hidden>
+          <button type="button" data-view="slider" aria-pressed="true">滑块</button>
+          <button type="button" data-view="side" aria-pressed="false">并排</button>
+          <button type="button" data-view="grid" aria-pressed="false">变化区域</button>
+          <button type="button" data-view="face" aria-pressed="false">作业面</button>
+        </div>
+      </div>
+      <div class="image-frame" id="image-frame" data-view="empty"></div>
+      <div class="viewer-foot">
+        <div id="zoom-tools" class="zoom-tools" role="group" aria-label="同步缩放和平移" hidden>
+          <button type="button" id="zoom-out" aria-label="同步缩小">−</button>
+          <output id="zoom-label">100%</output>
+          <button type="button" id="zoom-in" aria-label="同步放大">＋</button>
+          <button type="button" id="pan-mode" aria-pressed="false">平移</button>
+          <button type="button" id="zoom-reset">重置</button>
+        </div>
+        <div class="scrub" id="scrub" hidden>
+          <span aria-hidden="true">仅后期</span>
+          <input type="range" id="split" min="0" max="100" value="50" aria-label="前期照片显示比例">
+          <span aria-hidden="true">仅前期</span>
+        </div>
+        <div id="viewer-task" class="viewer-task" role="status" hidden></div>
+        <p id="viewer-note"></p>
+      </div>
+    </section>
+
+    <aside class="overview panel" aria-labelledby="overview-title">
+      <div class="panel-head overview-head"><h2 id="overview-title">本期施工进度</h2><span class="state-tag" id="comparison-state"></span></div>
+      <div class="overview-body getting-started" id="getting-started" hidden>
+        <ol>
+          <li><strong>选取两期照片</strong>使用同一机位，尽量保持拍摄角度一致。</li>
+          <li><strong>核对拍摄日期</strong>按前后顺序添加照片，拖动滑块查看变化。</li>
+          <li><strong id="guide-action"></strong><span id="guide-note"></span></li>
+        </ol>
+        <button type="button" class="button secondary" id="guide-archive" hidden>打开机位档案</button>
+      </div>
+      <div class="overview-body" id="overview-metrics">
+        <div class="progress-metric">
+          <div class="metric-label"><label for="structure-bar">主体结构</label><span id="tower-label" class="muted" hidden></span></div>
+          <div class="metric-value"><strong id="structure-count">—</strong><span id="structure-percent">—</span></div>
+          <progress id="structure-bar" class="meter structure" max="100" value="0" hidden></progress>
+          <small class="metric-note" id="structure-note" hidden></small>
+        </div>
+        <div class="progress-metric weighted" id="weighted-metric">
+          <div class="metric-value"><label for="weighted-bar">加权进度（保守）</label><strong id="weighted-percent">—</strong></div>
+          <progress id="weighted-bar" class="meter" max="100" value="0" hidden></progress>
+        </div>
+        <div class="metric-pair">
+          <div><span>本期新增</span><strong id="increment">—</strong></div>
+          <div><span>区间速率</span><strong id="rate">—</strong></div>
+        </div>
+        <button type="button" class="button secondary single-photo-analyze" id="single-photo-analyze" hidden>对这张照片单独做楼层识别</button>
+        <div class="tower-quick" id="tower-quick" hidden></div>
+        <details class="review" id="review" hidden>
+          <summary id="review-title"></summary><ul id="review-list"></ul>
+          <a href="#tower-review" id="review-jump" hidden>进入逐塔复核</a>
+        </details>
+        <div class="overview-foot"><span id="quality"></span><a href="#tower-review" id="review-link" hidden>逐塔复核 <span aria-hidden="true">↓</span></a><a href="#details" id="details-link" hidden>查看判读明细 <span aria-hidden="true">↓</span></a></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="trend panel" id="trend" aria-labelledby="trend-title" hidden>
+    <div class="panel-head"><h2 id="trend-title">结构楼层时序</h2><span id="trend-scope" class="muted"></span></div>
+    <p id="trend-empty" class="muted" hidden>同一机位、相同统计口径下，至少需要两个日期的楼层数据才能绘制趋势。</p>
+    <div id="trend-plot" class="trend-plot">
+      <canvas id="trend-chart" role="img"></canvas>
+    </div>
+  </section>
+
+  <section class="tower-review panel" id="tower-review" aria-labelledby="tower-review-title" tabindex="-1" hidden>
+    <div class="panel-head">
+      <div><h2 id="tower-review-title">逐塔复核</h2><p id="review-pair" class="muted"></p></div>
+      <button type="button" class="button secondary" id="review-template">框选塔楼</button>
+    </div>
+    <div class="archive-body">
+      <div class="review-nav" id="review-nav" hidden>
+        <button type="button" class="button secondary" id="prev-tower" aria-label="上一塔">←</button>
+        <strong id="review-current" aria-live="polite"></strong>
+        <button type="button" class="button secondary" id="next-tower" aria-label="下一塔">→</button>
+        <span class="muted">← → 切塔 · Enter 确认并保存</span>
+      </div>
+      <div id="review-evidence" class="evidence-grid" hidden></div>
+      <div class="table-scroll" id="tower-review-table"></div>
+      <form id="tower-review-form" class="tower-review-form">
+        <label class="input-label">塔楼编号 <input name="tower" list="tower-options" required maxlength="80" placeholder="例如 A 塔"></label>
+        <datalist id="tower-options"></datalist>
+        <label class="input-label">人工确认前期层数 <input name="before_count" type="number" min="0" step="1" placeholder="可留空"></label>
+        <label class="input-label">人工确认后期层数 <input name="after_count" type="number" min="0" step="1" placeholder="可留空"></label>
+        <label class="input-label">复核依据 <input name="note" maxlength="1500" placeholder="可留空"></label>
+        <button type="submit" class="button primary">保存复核</button>
+      </form>
+      <p class="archive-message muted" id="review-message" role="status"></p>
+      <details class="archive-settings" id="review-history" hidden>
+        <summary>修改记录</summary>
+        <ul id="review-history-items"></ul>
+      </details>
+    </div>
+  </section>
+
+  <section class="details panel" id="details" aria-labelledby="details-title" hidden>
+    <div class="panel-head"><h2 id="details-title">判读明细</h2><span id="details-meta" class="muted"></span></div>
+    <div id="details-content" class="details-content"></div>
+  </section>
+</main>
+
+<dialog id="upload-dialog" aria-labelledby="upload-title">
+  <form id="upload-form">
+    <div class="dialog-head">
+      <div><h2 id="upload-title">上传两期照片</h2><p class="muted" id="upload-intro">请选择同一机位的前期和后期照片。</p></div>
+      <button type="button" class="icon-button" id="close-upload" aria-label="关闭上传">×</button>
+    </div>
+    <div class="archive-controls upload-archive" id="upload-archive" hidden>
+      <label class="input-label">保存到 <select name="camera_id" id="upload-camera"></select></label>
+      <label class="input-label" id="upload-previous-label" hidden>前期照片 <select name="previous_photo" id="upload-previous"></select></label>
+    </div>
+    <div class="upload-pair" id="upload-pair">
+      <div class="upload-period" id="upload-before-period">
+        <input type="file" id="before-file" accept="image/*" hidden>
+        <span class="slot-label">前期照片</span>
+        <button type="button" class="drop-slot" data-period="before" aria-label="选择前期照片">
+          <span class="slot-placeholder"><span class="slot-icon" aria-hidden="true">+</span><strong>选择照片</strong><small>或拖到此处</small></span>
+          <img alt="前期照片预览" hidden><span class="file-name" hidden></span>
+        </button>
+        <label class="input-label">前期拍摄日期 <input type="date" name="before_date" aria-label="前期拍摄日期"></label>
+      </div>
+      <div class="upload-period">
+        <input type="file" id="after-file" accept="image/*" hidden>
+        <span class="slot-label">后期照片</span>
+        <button type="button" class="drop-slot" data-period="after" aria-label="选择后期照片">
+          <span class="slot-placeholder"><span class="slot-icon" aria-hidden="true">+</span><strong>选择照片</strong><small>或拖到此处</small></span>
+          <img alt="后期照片预览" hidden><span class="file-name" hidden></span>
+        </button>
+        <label class="input-label">后期拍摄日期 <input type="date" name="after_date" aria-label="后期拍摄日期"></label>
+      </div>
+    </div>
+    <details class="upload-options" id="upload-options">
+      <summary>分析设置</summary>
+      <div class="upload-pair">
+        <label class="input-label">图纸总层数 <input type="number" name="total_floors" min="0" placeholder="可留空"></label>
+        <label class="input-label">模型采样次数 <input type="number" name="samples" min="1" max="5" value="3" required></label>
+      </div>
+      <label class="check-row"><input type="checkbox" name="no_count"> 仅判读工序状态</label>
+    </details>
+    <p class="form-error" id="form-error" role="alert" hidden></p>
+    <div id="upload-transfer" class="upload-transfer" hidden>
+      <label for="transfer-bar" id="transfer-label">正在上传照片</label>
+      <progress id="transfer-bar" class="meter structure" max="100"></progress>
+    </div>
+    <div class="dialog-foot">
+      <a id="launch-link" class="button secondary" href="http://127.0.0.1:8000/" target="_blank" rel="noopener" hidden>打开本地分析服务 ↗</a>
+      <button type="submit" class="button primary" id="submit-upload">开始分析 <span aria-hidden="true">→</span></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="camera-dialog" aria-labelledby="camera-dialog-title">
+  <form id="camera-form" class="compact-dialog">
+    <div class="dialog-head"><h2 id="camera-dialog-title">新建机位</h2><button type="button" class="icon-button" data-close="camera-dialog" aria-label="关闭">×</button></div>
+    <label class="input-label">项目名称 <input name="project" required maxlength="80" placeholder="例如 城南工程"></label>
+    <label class="input-label">机位名称 <input name="name" required maxlength="80" placeholder="例如 东南角固定点"></label>
+    <p class="form-error" id="camera-error" role="alert" hidden></p>
+    <div class="dialog-foot"><button type="submit" class="button primary">保存机位</button></div>
+  </form>
+</dialog>
+<dialog id="template-dialog" aria-labelledby="template-title">
+  <form id="template-form" class="compact-dialog">
+    <div class="dialog-head">
+      <div><h2 id="template-title">塔楼区域</h2><p id="template-caption" class="muted"></p></div>
+      <button type="button" class="icon-button" data-close="template-dialog" aria-label="关闭">×</button>
+    </div>
+    <div class="archive-controls template-controls">
+      <label class="input-label">塔楼编号 <input id="template-tower" maxlength="80" list="template-tower-options" placeholder="例如 A 塔"></label>
+      <datalist id="template-tower-options"></datalist>
+      <button class="button secondary" id="remove-tower" type="button">移除此塔楼区域</button>
+    </div>
+    <div class="roi-stage" id="roi-stage">
+      <img id="roi-image" alt="供框选的机位参考照片" draggable="false">
+      <div class="roi-overlays" id="roi-overlays" aria-hidden="true"></div>
+    </div>
+    <div id="template-list" class="template-list" aria-label="已框选的塔楼"></div>
+    <p class="form-error" id="template-error" role="alert" hidden></p>
+    <div class="dialog-foot"><button type="submit" class="button primary">保存机位区域</button></div>
+  </form>
+</dialog>
+<script type="application/json" id="workbench-data">__WORKBENCH__</script>
+<script>
+__SCRIPT__
+</script>
+</body>
+</html>
