@@ -7,7 +7,7 @@ const historyFor = (project) => library.filter((item) => item.project === projec
 const photosFor = (project) => library.filter((item) => item.project === project && item.capture_only)
   .slice().sort((a, b) => a.after_date.localeCompare(b.after_date));
 let project = library[0]?.project;
-let selected = latest(historyFor(project));
+let selected = library.find((item) => item.demo_default) || latest(historyFor(project));
 let mode = "slider";
 let taskPhoto = null;
 let taskResult = null;
@@ -111,11 +111,6 @@ function renderHistory() {
   }
   $("project").value = project;
   $("periods").innerHTML = rows.map((item) => {
-    if (item.demo) {
-      return '<button type="button" class="period-button" data-key="' + esc(item.key)
-        + '" aria-current="' + String(selected === item) + '" title="演示预置结果">'
-        + '<strong>演示预置</strong><small>前期 → 后期</small><small>现成判读 · 差分网格</small></button>';
-    }
     const date = shortDate(item.after_date, "日期未填");
     const number = item.count_scope === "site" && Number.isFinite(item.inc) ? String(item.count_tower) + " 新增 +" + item.inc + " 栋·层"
       : Number.isFinite(item.floors) ? String(item.count_tower || "楼层") + " " + item.floors + " 层" : "分析记录";
@@ -137,7 +132,7 @@ function renderPhotoHistory() {
     const historyJob = item.single_photo_job;
     const action = historyJob ? "<small class=\"single-photo-done\">"
       + (historyJob.status === "error" ? "单图识别失败" : "单图识别中 · " + esc(historyJob.completed) + "/" + esc(historyJob.total) + " 次") + "</small>"
-      : item.single_photo_analysis ? "<small class=\"single-photo-done\">单图识别 · "
+      : item.single_photo_analysis ? "<small class=\"single-photo-done\">" + (item.demo ? "DeepSeek 单图识别 · " : "单图识别 · ")
         + esc(item.samples) + " 次</small>"
       : live && item.camera_id && item.photo_id ? "<button type=\"button\" class=\"single-photo-run\" data-single-photo=\""
         + esc(item.key) + "\">单图识别</button>" : "";
@@ -242,8 +237,7 @@ function renderOverview() {
   setText("tower-label", data.count_tower || "");
   setText("structure-percent", pct(data.struct_pct));
   meter("structure-bar", data.struct_pct, "主体结构完成度");
-  const note = data.demo ? "演示预置判读：塔冠爬模上移约一层，核心筒新浇筑一段墙体。切到「变化区域」看差分网格，明细见下方判读。"
-    : hasCount && !hasTotal ? "填写图纸总层数后可计算完成度" : (data.count_is_estimated ? "总层数为估计值" : "");
+  const note = hasCount && !hasTotal ? "填写图纸总层数后可计算完成度" : (data.count_is_estimated ? "总层数为估计值" : "");
   $("structure-note").hidden = !note;
   setText("structure-note", note);
   setText("weighted-percent", pct(data.progress));
@@ -264,7 +258,7 @@ function renderOverview() {
   const state = $("comparison-state");
   state.hidden = !data.key;
   state.dataset.state = data.preview ? "preview" : "ready";
-  state.textContent = data.demo ? "演示预置结果" : data.capture_only ? "现场照片" : data.preview ? (data.aligned ? "配准完成" : "原图预览") : "已分析";
+  state.textContent = data.capture_only ? "现场照片" : data.preview ? (data.aligned ? "配准完成" : "原图预览") : "已分析";
   $("getting-started").hidden = Boolean(selected);
   $("overview-metrics").hidden = !selected;
   $("overview-title").textContent = !selected ? "开始第一次对比" : data.capture_only
@@ -409,12 +403,7 @@ function renderDetails() {
     evidenceCard(crop, towerById.get(crop.tower_id))).join("")}</div>`, true) : "";
   const changeList = changes.length ? section("本期变化", `<ul>${changes.map((item) => `<li><strong>${esc(item.where)}</strong> ${esc(item.what)}</li>`).join("")}</ul>`) : "";
   const riskList = risks.length ? section("模型提示", `<ul>${risks.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`) : "";
-  const demoGallery = data.demo ? section("演示图集（全景 · 热力图 · 四期对照）",
-    `<div class="evidence-grid">${[["前后对照全景", data.images?.panorama], ["相似度热力图", data.images?.heatmap],
-      ["四期封顶进度对照", data.images?.four_periods]].filter(([, src]) => src).map(([label, src]) =>
-      `<article class="evidence-card"><header><strong>${esc(label)}</strong></header>`
-      + `<img src="${esc(src)}" alt="${esc(label)}" style="width:100%;border-radius:8px"></article>`).join("")}</div>`, true) : "";
-  $("details-content").innerHTML = `${summary ? `<p>${esc(summary)}</p>` : ""}${demoGallery}${snapshotTable}${stageTable}${towerTable}${evidence}${changeList}${riskList}`;
+  $("details-content").innerHTML = `${summary ? `<p>${esc(summary)}</p>` : ""}${snapshotTable}${stageTable}${towerTable}${evidence}${changeList}${riskList}`;
 }
 
 function renderTask() {

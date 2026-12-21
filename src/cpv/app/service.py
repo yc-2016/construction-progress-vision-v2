@@ -31,7 +31,7 @@ from ..vlm import report as vlm_report
 from ..vlm import single_photo as single_photo_module
 from ..vlm.client import provider_config
 from .archive import Archive, pair_name, photo_suffix
-from .demo import DEMO_IMAGES_DIR, demo_item
+from .demo import DEMO_IMAGES_DIR, demo_items
 from .jobs import JobManager, JobState, JobStore
 from .workbench import collect, render_workbench
 
@@ -787,10 +787,8 @@ def evaluation_zip(camera_id: str):
 def index():
     _ensure_history_archive()
     items = collect(RESULTS_DIR, WORKBENCH_DIR)
-    demo = demo_item()
-    if demo is not None:
-        # 演示预置结果排在最前，首页默认展示，不等模型识图
-        items = [demo, *items]
+    # 旧版完整布局预置数据（TNB 五期工期 + 照片时间轴）排在最前，打开即展示
+    items = [*demo_items(), *items]
     return render_workbench(items, live=True)
 
 

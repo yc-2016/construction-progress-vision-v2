@@ -1,9 +1,9 @@
-"""演示预置结果：图片随仓库、条目结构与前端约定一致。"""
+"""演示预置结果：旧版完整布局数据随仓库、结构与前端约定一致。"""
 
 import unittest
-from pathlib import Path
+from urllib.parse import unquote
 
-from src.cpv.app.demo import DEMO_IMAGES_DIR, demo_item
+from src.cpv.app.demo import DEMO_IMAGES_DIR, demo_item, demo_items
 
 
 class DemoPresetTest(unittest.TestCase):
@@ -12,24 +12,43 @@ class DemoPresetTest(unittest.TestCase):
         self.assertEqual(DEMO_IMAGES_DIR.name, "images")
         self.assertEqual(DEMO_IMAGES_DIR.parent.name, "docs")
 
-    def test_demo_item_structure(self):
+    def test_period_bar_five_periods(self):
+        periods = [item for item in demo_items() if not item.get("capture_only")]
+        self.assertEqual([item["after_date"] for item in periods],
+                         ["2020-08-14", "2020-08-27", "2020-09-07", "2020-10-01", "2020-10-07"])
+        self.assertTrue(all(item["project"] == "TNB" for item in periods))
+        self.assertTrue(all(item["count_tower"] == "4栋合计" for item in periods))
+        self.assertEqual([item["inc"] for item in periods], [4, 6, 4, 8, 8])
+        self.assertEqual([item["floors"] for item in periods], [36, 40, 46, 53, 57])
+
+    def test_default_period_matches_old_layout(self):
         item = demo_item()
         self.assertIsNotNone(item)
-        self.assertTrue(item["demo"])
-        self.assertEqual(item["project"], "演示预置结果")
-        for key in ("before", "after", "grid", "face_before", "face_after",
-                    "panorama", "heatmap", "four_periods"):
-            url = item["images"][key]
-            self.assertTrue(url.startswith("/demo-images/"), key)
+        self.assertTrue(item["demo_default"])
+        self.assertEqual((item["before_date"], item["after_date"]), ("2020-07-25", "2020-08-14"))
+        self.assertEqual((item["floors"], item["floors_total"]), (36, 128))
+        self.assertEqual(item["struct_pct"], 28.1)
+        self.assertEqual(item["progress"], 18.3)
+        self.assertEqual(item["inc"], 4)
+        self.assertEqual(round(item["inc"] * 30 / item["days"], 1), 6.0)
+        self.assertEqual([(t["tower_id"], t["before"], t["done"]) for t in item["towers"]],
+                         [("T1", 10, 11), ("T2", 8, 9), ("T3", 7, 8), ("T4", 7, 8)])
+        self.assertEqual(sum(t["done"] for t in item["towers"]), item["floors"])
+        self.assertEqual(len(item["stages"]), 8)
         self.assertTrue(item["summary"])
-        self.assertTrue(item["changes"])
-        self.assertTrue(item["stages"])
+
+    def test_photo_timeline(self):
+        photos = [item for item in demo_items() if item.get("capture_only")]
+        self.assertEqual(photos[0]["after_date"], "2020-07-24")
+        self.assertEqual(photos[-1]["after_date"], "2026-12-16")
+        self.assertEqual(len(photos), 12)
+        self.assertTrue(all(item["images"]["after"].startswith("/demo-images/") for item in photos))
 
     def test_demo_image_files_exist(self):
-        from urllib.parse import unquote
-        for url in demo_item()["images"].values():
-            name = unquote(url.removeprefix("/demo-images/"))
-            self.assertTrue((DEMO_IMAGES_DIR / name).is_file(), name)
+        for item in demo_items():
+            for url in item["images"].values():
+                name = unquote(url.removeprefix("/demo-images/"))
+                self.assertTrue((DEMO_IMAGES_DIR / name).is_file(), name)
 
 
 if __name__ == "__main__":
