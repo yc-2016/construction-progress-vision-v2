@@ -31,6 +31,7 @@ from ..vlm import report as vlm_report
 from ..vlm import single_photo as single_photo_module
 from ..vlm.client import provider_config
 from .archive import Archive, pair_name, photo_suffix
+from .demo import DEMO_IMAGES_DIR, demo_item
 from .jobs import JobManager, JobState, JobStore
 from .workbench import collect, render_workbench
 
@@ -785,10 +786,18 @@ def evaluation_zip(camera_id: str):
 @app.get("/", response_class=HTMLResponse)
 def index():
     _ensure_history_archive()
-    return render_workbench(collect(RESULTS_DIR, WORKBENCH_DIR), live=True)
+    items = collect(RESULTS_DIR, WORKBENCH_DIR)
+    demo = demo_item()
+    if demo is not None:
+        # 演示预置结果排在最前，首页默认展示，不等模型识图
+        items = [demo, *items]
+    return render_workbench(items, live=True)
 
 
 app.mount("/files", StaticFiles(directory=JOBS_DIR), name="files")
 app.mount("/archive-photos", StaticFiles(directory=ARCHIVE.images), name="archive-photos")
 app.mount("/assets", StaticFiles(directory=WORKBENCH_DIR / "assets"), name="assets")
 app.mount("/photo-reports", StaticFiles(directory=RESULTS_DIR / "_photo_estimates"), name="photo-reports")
+if DEMO_IMAGES_DIR.is_dir():
+    # 演示图片随仓库走（docs/images），重部署后仍在，不依赖 output/ 临时盘
+    app.mount("/demo-images", StaticFiles(directory=DEMO_IMAGES_DIR), name="demo-images")
