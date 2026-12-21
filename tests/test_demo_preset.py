@@ -44,18 +44,20 @@ class DemoPresetTest(unittest.TestCase):
         self.assertEqual(len(photos), 12)
         self.assertTrue(all(item["images"]["after"].startswith("/demo-images/") for item in photos))
 
-    def test_before_after_and_thumbs_are_single_images_not_collages(self):
-        collages = {"01-前后对照全景.jpg", "06-四期封顶进度对照.jpg"}
+    def test_before_after_and_thumbs_are_panorama_only(self):
+        # 五期滑块与时间轴只能用真全景单图：全景-前期/全景-后期。
+        # 06 四联裁出的单期竖幅、01/06 拼图、04/05 作业面都不得出现。
+        pano = {"demo/全景-前期.jpg", "demo/全景-后期.jpg"}
         for item in demo_items():
             for slot in ("before", "after"):
                 url = item["images"].get(slot)
                 if url:
                     name = unquote(url.removeprefix("/demo-images/"))
-                    self.assertNotIn(name, collages, f"{item['key']} {slot}")
-        # 8.14 单图必须是裁切的单期图，不是两期拼图
-        photo_0814 = next(i for i in demo_items() if i.get("capture_only")
-                          and i["after_date"] == "2020-08-14")
-        self.assertIn("单期-2020-08-14", unquote(photo_0814["images"]["after"]))
+                    self.assertIn(name, pano, f"{item['key']} {slot}")
+        periods = [i for i in demo_items() if not i.get("capture_only")]
+        for item in periods:
+            self.assertIn("全景-前期", unquote(item["images"]["before"]))
+            self.assertIn("全景-后期", unquote(item["images"]["after"]))
 
     def test_face_images_only_in_face_tab_and_evidence(self):
         # 旧版放法：04/05 作业面放大只在 images.face_before/face_after 与

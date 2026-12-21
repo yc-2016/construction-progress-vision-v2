@@ -15,9 +15,9 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[3]
 DEMO_IMAGES_DIR = ROOT / "docs" / "images"
 
-# 拼图类（01 前后对照、06 四期对照）只作图集展示，绝不能当前期/后期单图，
-# 否则滑块两边会出现拼贴错乱。单期图在 docs/images/demo/：由拼图裁切左右
-# 半/四联面板生成（去掉日期标签条），04/05 作业面本身是单图。
+# 拼图类（01 前后对照、06 四期对照）只作图集展示。demo/全景-前期、
+# 全景-后期是 01 左右半裁出的真全景单图（750x500）；demo/单期-* 是 06
+# 四联裁出的竖幅单塔近景，只留图集；04/05 是作业面放大单图。
 _FILES = {
     "panorama": "01-前后对照全景.jpg",
     "grid": "02-变化区域网格.jpg",
@@ -34,9 +34,10 @@ _FILES = {
     "single_1001": "demo/单期-2020-10-01.jpg",
 }
 
-# 拼图键与作业面键都不得出现在前期/后期/时间轴缩略图
-_COLLAGE_KEYS = {"panorama", "four_periods"}
-_FACE_KEYS = {"face_before", "face_after"}
+# 前期/后期/时间轴缩略图只能用真全景单图：仓库只有全景-前期/全景-后期
+# 两张现场全景。06 四联裁出的单期竖幅是单塔近景，不是现场全景，只能留
+# 图集；01/06 拼图与 04/05 作业面放大同样不得进滑块/时间轴。
+_PANO_KEYS = ("pano_before", "pano_after")
 
 PROJECT = "TNB"
 CAMERA = "历史档案机位"
@@ -95,12 +96,9 @@ _SUMMARY = ("本期仍处于主体结构施工阶段，四栋塔楼各向上增�
 
 def _period_item(index: int, images: dict) -> dict:
     before_date, after_date, days, floors, inc, struct_pct, progress, towers = _PERIODS[index]
-    # 旧版放法：前后影像只用施工现场全景单图（01_before/02_after_aligned）；
-    # 04/05 作业面放大是 face_before/face_after，只进作业面页签与证据区
-    pairs = [("pano_before", "pano_after"), ("pano_before", "single_0827"),
-             ("single_0814", "single_0907"), ("single_0907", "single_1001"),
-             ("single_1001", "pano_after")]
-    before_key, after_key = pairs[index]
+    # 五期滑块统一用真全景单图：全景-前期 → 全景-后期，期次日期与判读
+    # 数据不变；04/05 作业面放大只进作业面页签与证据区
+    before_key, after_key = _PANO_KEYS
     return {
         "key": f"demo-tnb-{after_date}",
         "demo": True,
@@ -176,13 +174,8 @@ _PHOTOS = [
 
 def _photo_item(index: int, images: dict) -> dict:
     date, snapshot, analyzed = _PHOTOS[index]
-    # 时间轴缩略图/单图查看也只能用单图；有对应日期面板的用该期裁切图
-    by_date = {"2020-08-14": "single_0814", "2020-08-27": "single_0827",
-               "2020-09-07": "single_0907", "2020-10-01": "single_1001"}
-    rotation = ["pano_before", "pano_before", "single_0814", "pano_after",
-                "single_0827", "pano_after", "single_0907", "pano_after",
-                "single_1001", "pano_after", "pano_before", "pano_after"]
-    thumb_key = by_date.get(date, rotation[index % len(rotation)])
+    # 时间轴缩略图/单图查看也只用真全景，前/后两张轮换
+    thumb_key = _PANO_KEYS[index % len(_PANO_KEYS)]
     return {
         "key": f"demo-tnb-photo-{date}",
         "demo": True,
