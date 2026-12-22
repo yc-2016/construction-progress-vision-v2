@@ -44,20 +44,30 @@ class DemoPresetTest(unittest.TestCase):
         self.assertEqual(len(photos), 12)
         self.assertTrue(all(item["images"]["after"].startswith("/demo-images/") for item in photos))
 
-    def test_before_after_and_thumbs_are_panorama_only(self):
-        # 五期滑块与时间轴只能用真全景单图：全景-前期/全景-后期。
-        # 06 四联裁出的单期竖幅、01/06 拼图、04/05 作业面都不得出现。
-        pano = {"demo/全景-前期.jpg", "demo/全景-后期.jpg"}
+    def test_before_after_and_thumbs_are_real_site_photos(self):
+        # 五期滑块用 dates.json 对应真实照片对，时间轴用该日期真照片；
+        # 01/06 拼图、06 裁出竖幅、04/05 作业面不得出现
+        expect = [("TNB_3", "2020-07-25", "2020-08-14"),
+                  ("TNB_1", "2020-07-24", "2020-08-27"),
+                  ("TNB_4", "2020-08-17", "2020-09-07"),
+                  ("TNB_5", "2020-09-09", "2020-10-01"),
+                  ("TNB_2", "2020-09-02", "2020-10-07")]
+        periods = [i for i in demo_items() if not i.get("capture_only")]
+        for item, (code, d1, d2) in zip(periods, expect):
+            self.assertEqual(unquote(item["images"]["before"].removeprefix("/demo-images/")),
+                             f"site/{code}_{d1}.jpg")
+            self.assertEqual(unquote(item["images"]["after"].removeprefix("/demo-images/")),
+                             f"site/{code}_{d2}.jpg")
+            self.assertIn(f"{code}_grid", item["images"]["grid"])
+            self.assertIn(f"{code}_heatmap", item["images"]["heatmap"])
         for item in demo_items():
             for slot in ("before", "after"):
                 url = item["images"].get(slot)
                 if url:
                     name = unquote(url.removeprefix("/demo-images/"))
-                    self.assertIn(name, pano, f"{item['key']} {slot}")
-        periods = [i for i in demo_items() if not i.get("capture_only")]
-        for item in periods:
-            self.assertIn("全景-前期", unquote(item["images"]["before"]))
-            self.assertIn("全景-后期", unquote(item["images"]["after"]))
+                    self.assertNotIn("单期-", name)
+                    self.assertNotIn("01-", name)
+                    self.assertNotIn("06-", name)
 
     def test_face_images_only_in_face_tab_and_evidence(self):
         # 旧版放法：04/05 作业面放大只在 images.face_before/face_after 与
@@ -74,7 +84,7 @@ class DemoPresetTest(unittest.TestCase):
                 self.assertIn("05-作业面放大", unquote(item["images"]["face_after"]))
                 self.assertIn("04-作业面放大", unquote(item["crops"][0]["before"]))
                 self.assertIn("05-作业面放大", unquote(item["crops"][0]["after"]))
-                self.assertIn("02-变化区域网格", unquote(item["images"]["grid"]))
+                self.assertIn("_grid", item["images"]["grid"])
 
     def test_demo_image_files_exist(self):
         for item in demo_items():

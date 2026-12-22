@@ -34,10 +34,24 @@ _FILES = {
     "single_1001": "demo/单期-2020-10-01.jpg",
 }
 
-# 前期/后期/时间轴缩略图只能用真全景单图：仓库只有全景-前期/全景-后期
-# 两张现场全景。06 四联裁出的单期竖幅是单塔近景，不是现场全景，只能留
-# 图集；01/06 拼图与 04/05 作业面放大同样不得进滑块/时间轴。
-_PANO_KEYS = ("pano_before", "pano_after")
+# 真实现场照片（baseline-terrsoshi/Resources，1920x1280 单张全景，
+# 压缩至 1600 宽存 docs/images/site/）：五期与 dates.json 一一对应
+# 08/14=TNB_3、08/27=TNB_1、09/07=TNB_4、10/01=TNB_5、10/07=TNB_2，
+# _1 为前期、_2 为后期；grid/heatmap 为 output/TNB_x 真实差分图。
+# 01/06 拼图、06 裁出竖幅与 04/05 作业面放大不得进滑块/时间轴。
+_PERIOD_CODES = ["TNB_3", "TNB_1", "TNB_4", "TNB_5", "TNB_2"]
+_PHOTO_FILES = {
+    "2020-07-24": "site/TNB_1_2020-07-24.jpg",
+    "2020-07-25": "site/TNB_3_2020-07-25.jpg",
+    "2020-08-14": "site/TNB_3_2020-08-14.jpg",
+    "2020-08-17": "site/TNB_4_2020-08-17.jpg",
+    "2020-08-27": "site/TNB_1_2020-08-27.jpg",
+    "2020-09-02": "site/TNB_2_2020-09-02.jpg",
+    "2020-09-07": "site/TNB_4_2020-09-07.jpg",
+    "2020-09-09": "site/TNB_5_2020-09-09.jpg",
+    "2020-10-01": "site/TNB_5_2020-10-01.jpg",
+    "2020-10-07": "site/TNB_2_2020-10-07.jpg",
+}
 
 PROJECT = "TNB"
 CAMERA = "历史档案机位"
@@ -96,9 +110,9 @@ _SUMMARY = ("本期仍处于主体结构施工阶段，四栋塔楼各向上增�
 
 def _period_item(index: int, images: dict) -> dict:
     before_date, after_date, days, floors, inc, struct_pct, progress, towers = _PERIODS[index]
-    # 五期滑块统一用真全景单图：全景-前期 → 全景-后期，期次日期与判读
-    # 数据不变；04/05 作业面放大只进作业面页签与证据区
-    before_key, after_key = _PANO_KEYS
+    # 每期滑块用该期真实照片对（dates.json 对应），差分图用 output 真图；
+    # 04/05 作业面放大只进作业面页签与证据区
+    code = _PERIOD_CODES[index]
     return {
         "key": f"demo-tnb-{after_date}",
         "demo": True,
@@ -143,13 +157,13 @@ def _period_item(index: int, images: dict) -> dict:
         "report_url": None,
         "crops": [{"tower_id": "T1", "before": images["face_before"], "after": images["face_after"]}],
         "images": {
-            "before": images[before_key],
-            "after": images[after_key],
-            "grid": images["grid"],
+            "before": _url(f"site/{code}_{before_date}.jpg"),
+            "after": _url(f"site/{code}_{after_date}.jpg"),
+            "grid": _url(f"site/{code}_grid.jpg"),
             "face_before": images["face_before"],
             "face_after": images["face_after"],
             "panorama": images["panorama"],
-            "heatmap": images["heatmap"],
+            "heatmap": _url(f"site/{code}_heatmap.jpg"),
             "four_periods": images["four_periods"],
         },
     }
@@ -174,8 +188,8 @@ _PHOTOS = [
 
 def _photo_item(index: int, images: dict) -> dict:
     date, snapshot, analyzed = _PHOTOS[index]
-    # 时间轴缩略图/单图查看也只用真全景，前/后两张轮换
-    thumb_key = _PANO_KEYS[index % len(_PANO_KEYS)]
+    # 时间轴用该日期真实照片；2026 两张无真照片，暂用全景-后期占位
+    thumb = _url(_PHOTO_FILES[date]) if date in _PHOTO_FILES else images["pano_after"]
     return {
         "key": f"demo-tnb-photo-{date}",
         "demo": True,
@@ -202,13 +216,15 @@ def _photo_item(index: int, images: dict) -> dict:
         "changes": [],
         "risks": [],
         "summary": "",
-        "images": {"after": images[thumb_key]},
+        "images": {"after": thumb},
     }
 
 
 def demo_items() -> list[dict]:
     """旧版完整布局的预置条目：五期工期 + 现场照片时间轴；图片缺失时返回空。"""
-    if not all((DEMO_IMAGES_DIR / name).is_file() for name in _FILES.values()):
+    site = [f"site/{c}_{d}.jpg" for c, p in zip(_PERIOD_CODES, _PERIODS) for d in p[:2]]
+    site += [f"site/{c}_{k}.jpg" for c in _PERIOD_CODES for k in ("grid", "heatmap")]
+    if not all((DEMO_IMAGES_DIR / name).is_file() for name in [*_FILES.values(), *site]):
         return []
     images = _images()
     periods = [_period_item(index, images) for index in range(len(_PERIODS))]
