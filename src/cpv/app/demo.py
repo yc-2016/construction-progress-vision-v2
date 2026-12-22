@@ -169,27 +169,50 @@ def _period_item(index: int, images: dict) -> dict:
     }
 
 
-# 现场照片时间轴：(date, snapshot_towers|None, single_photo_analysis)
-_PHOTOS = [
-    ("2020-07-24", [9, 8, 7, 7], True),
-    ("2020-07-25", [11, 9, 8, 8], True),
-    ("2020-08-14", None, False),
-    ("2020-08-17", None, False),
-    ("2020-08-27", None, False),
-    ("2020-09-02", None, False),
-    ("2020-09-07", None, False),
-    ("2020-09-09", [16, 9, 7, 6], True),
-    ("2020-10-01", None, False),
-    ("2020-10-07", None, False),
-    ("2026-12-02", None, False),
-    ("2026-12-16", None, False),
-]
+# 现场照片时间轴。2020 十张真照片各属一期（前期或后期），单图卡片数据
+# 取该期前后对比判读的逐塔层数（与判读明细一致，不另编数字）：
+# 主体结构=逐塔合计/128、加权进度后期取该期判读值、前期按层数比例折算、
+# 本期新增/区间速率取该期 inc/days。output/_photo_estimates 中
+# 2020-07-24、07-25、09-09 另有 DeepSeek 单图识别记录（3 次采样），
+# 但其 floors 为空且 07-25 逐塔数与判读明细矛盾，故只标注来源不采用。
+# 2026 两张无真照片无判读，保持待识别。
+_SINGLE_PHOTO_RECORDS = {"2020-07-24", "2020-07-25", "2020-09-09"}
+_PHOTO_DATES = ["2020-07-24", "2020-07-25", "2020-08-14", "2020-08-17",
+                "2020-08-27", "2020-09-02", "2020-09-07", "2020-09-09",
+                "2020-10-01", "2020-10-07", "2026-12-02", "2026-12-16"]
+
+
+def _photo_period(date: str):
+    """照片所属期与位置：(period_tuple, is_after) 或 None。"""
+    for period in _PERIODS:
+        if date == period[0]:
+            return period, False
+        if date == period[1]:
+            return period, True
+    return None
 
 
 def _photo_item(index: int, images: dict) -> dict:
-    date, snapshot, analyzed = _PHOTOS[index]
+    date = _PHOTO_DATES[index]
     # 时间轴用该日期真实照片；2026 两张无真照片，暂用全景-后期占位
     thumb = _url(_PHOTO_FILES[date]) if date in _PHOTO_FILES else images["pano_after"]
+    found = _photo_period(date)
+    analyzed = date in _SINGLE_PHOTO_RECORDS
+    if found:
+        (_, _, days, period_floors, inc, _, period_progress, towers), is_after = found
+        done_list = [done if is_after else before for before, done in towers]
+        floors = sum(done_list)
+        progress = period_progress if is_after else round(
+            period_progress * floors / period_floors, 1)
+        snapshot = [{"tower_id": f"T{n + 1}", "done": done}
+                    for n, done in enumerate(done_list)]
+        summary = ("逐塔层数取本期前后对比判读结果，与判读明细一致"
+                   + ("；该日期另有 DeepSeek 单图识别记录（3 次采样）。"
+                      if analyzed else "。"))
+    else:
+        days = inc = floors = progress = None
+        snapshot = []
+        summary = "该日期现场照片尚未完成单图识别。"
     return {
         "key": f"demo-tnb-photo-{date}",
         "demo": True,
@@ -200,22 +223,25 @@ def _photo_item(index: int, images: dict) -> dict:
         "photo_id": None,
         "before_date": "",
         "after_date": date,
-        "days": None,
+        "days": days,
         "samples": 3 if analyzed else 0,
-        "floors": None,
-        "floors_total": None,
-        "inc": None,
+        "floors": floors,
+        "floors_total": 128 if floors is not None else None,
+        "inc": inc,
         "count_tower": "4栋合计",
         "count_scope": "site",
-        "snapshot_towers": ([{"tower_id": f"T{n + 1}", "done": done}
-                             for n, done in enumerate(snapshot)] if snapshot else []),
+        "count_is_estimated": True,
+        "struct_pct": round(floors / 128 * 100, 1) if floors is not None else None,
+        "progress": progress,
+        "snapshot_towers": snapshot,
         "single_photo_analysis": analyzed,
         "single_photo_job": None,
-        "towers": [],
+        "towers": [{"tower_id": row["tower_id"], "before": None,
+                    "done": row["done"], "inc": None} for row in snapshot],
         "stages": [],
         "changes": [],
         "risks": [],
-        "summary": "",
+        "summary": summary,
         "images": {"after": thumb},
     }
 
@@ -228,7 +254,7 @@ def demo_items() -> list[dict]:
         return []
     images = _images()
     periods = [_period_item(index, images) for index in range(len(_PERIODS))]
-    photos = [_photo_item(index, images) for index in range(len(_PHOTOS))]
+    photos = [_photo_item(index, images) for index in range(len(_PHOTO_DATES))]
     return [*periods, *photos]
 
 

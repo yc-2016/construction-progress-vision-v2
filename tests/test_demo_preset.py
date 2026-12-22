@@ -44,6 +44,28 @@ class DemoPresetTest(unittest.TestCase):
         self.assertEqual(len(photos), 12)
         self.assertTrue(all(item["images"]["after"].startswith("/demo-images/") for item in photos))
 
+    def test_photo_single_card_data(self):
+        # 单图楼层识别卡片：2020 十张真照片须有主体结构/加权进度/本期新增，
+        # 逐塔合计与 floors 一致且与所属期判读不矛盾；2026 占位保持待识别
+        photos = {i["after_date"]: i for i in demo_items() if i.get("capture_only")}
+        expect = {"2020-07-24": 34, "2020-07-25": 32, "2020-08-14": 36,
+                  "2020-08-17": 42, "2020-08-27": 40, "2020-09-02": 49,
+                  "2020-09-07": 46, "2020-09-09": 45, "2020-10-01": 53,
+                  "2020-10-07": 57}
+        for date, floors in expect.items():
+            item = photos[date]
+            self.assertEqual(item["floors"], floors, date)
+            self.assertEqual(item["floors_total"], 128, date)
+            self.assertEqual(sum(t["done"] for t in item["snapshot_towers"]), floors, date)
+            self.assertEqual(sum(t["done"] for t in item["towers"]), floors, date)
+            self.assertAlmostEqual(item["struct_pct"], round(floors / 128 * 100, 1), date)
+            self.assertIsNotNone(item["progress"], date)
+            self.assertIn(item["inc"], (4, 6, 8), date)
+            self.assertGreater(item["days"], 0, date)
+        self.assertEqual(photos["2020-08-14"]["progress"], 18.3)
+        for date in ("2026-12-02", "2026-12-16"):
+            self.assertIsNone(photos[date]["floors"], date)
+
     def test_before_after_and_thumbs_are_real_site_photos(self):
         # 五期滑块用 dates.json 对应真实照片对，时间轴用该日期真照片；
         # 01/06 拼图、06 裁出竖幅、04/05 作业面不得出现

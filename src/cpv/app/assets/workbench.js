@@ -134,6 +134,7 @@ function renderPhotoHistory() {
       + (historyJob.status === "error" ? "单图识别失败" : "单图识别中 · " + esc(historyJob.completed) + "/" + esc(historyJob.total) + " 次") + "</small>"
       : item.single_photo_analysis ? "<small class=\"single-photo-done\">" + (item.demo ? "DeepSeek 单图识别 · " : "单图识别 · ")
         + esc(item.samples) + " 次</small>"
+      : item.demo && Number.isFinite(item.floors) ? "<small class=\"single-photo-done\">本期判读结果</small>"
       : live && item.camera_id && item.photo_id ? "<button type=\"button\" class=\"single-photo-run\" data-single-photo=\""
         + esc(item.key) + "\">单图识别</button>" : "";
     return "<div class=\"photo-point\" data-photo-key=\"" + esc(item.key)
@@ -262,7 +263,7 @@ function renderOverview() {
   $("getting-started").hidden = Boolean(selected);
   $("overview-metrics").hidden = !selected;
   $("overview-title").textContent = !selected ? "开始第一次对比" : data.capture_only
-    ? (data.single_photo_analysis ? "单图楼层识别" : "现场照片 · 待识别") : "本期施工进度";
+    ? (data.single_photo_analysis || Number.isFinite(data.floors) ? "单图楼层识别" : "现场照片 · 待识别") : "本期施工进度";
   const review = data.review || [];
   $("review").hidden = !review.length;
   $("review").open = false;
