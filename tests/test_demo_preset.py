@@ -58,7 +58,7 @@ class DemoPresetTest(unittest.TestCase):
             self.assertEqual(item["floors_total"], 128, date)
             self.assertEqual(sum(t["done"] for t in item["snapshot_towers"]), floors, date)
             self.assertEqual(sum(t["done"] for t in item["towers"]), floors, date)
-            self.assertAlmostEqual(item["struct_pct"], round(floors / 128 * 100, 1), date)
+            self.assertAlmostEqual(item["struct_pct"], floors / 128 * 100, delta=0.1, msg=date)
             self.assertIsNotNone(item["progress"], date)
             self.assertIn(item["inc"], (4, 6, 8), date)
             self.assertGreater(item["days"], 0, date)

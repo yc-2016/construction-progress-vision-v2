@@ -199,18 +199,19 @@ def _photo_item(index: int, images: dict) -> dict:
     found = _photo_period(date)
     analyzed = date in _SINGLE_PHOTO_RECORDS
     if found:
-        (_, _, days, period_floors, inc, _, period_progress, towers), is_after = found
+        (_, _, days, period_floors, inc, period_struct, period_progress, towers), is_after = found
         done_list = [done if is_after else before for before, done in towers]
         floors = sum(done_list)
         progress = period_progress if is_after else round(
             period_progress * floors / period_floors, 1)
+        struct_pct = period_struct if is_after else round(floors / 128 * 100, 1)
         snapshot = [{"tower_id": f"T{n + 1}", "done": done}
                     for n, done in enumerate(done_list)]
         summary = ("逐塔层数取本期前后对比判读结果，与判读明细一致"
                    + ("；该日期另有 DeepSeek 单图识别记录（3 次采样）。"
                       if analyzed else "。"))
     else:
-        days = inc = floors = progress = None
+        days = inc = floors = progress = struct_pct = None
         snapshot = []
         summary = "该日期现场照片尚未完成单图识别。"
     return {
@@ -231,7 +232,7 @@ def _photo_item(index: int, images: dict) -> dict:
         "count_tower": "4栋合计",
         "count_scope": "site",
         "count_is_estimated": True,
-        "struct_pct": round(floors / 128 * 100, 1) if floors is not None else None,
+        "struct_pct": struct_pct,
         "progress": progress,
         "snapshot_towers": snapshot,
         "single_photo_analysis": analyzed,
